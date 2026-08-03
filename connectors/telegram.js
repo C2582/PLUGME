@@ -4,12 +4,12 @@ const { generateWithMemory } = require('../lib/plogmeModelWrapper');
 const { parseFilesFromResponse, createZipBuffer } = require('../lib/projectGenerator');
 const { uploadBuffer } = require('../lib/uploadToCdn');
 
-function startTelegram(){
+function createTelegramBot(){
   const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
   bot.start((ctx) => ctx.reply('PLUGME assistant online.'));
 
   bot.command('pair', async (ctx) => {
-    const parts = ctx.message.text.split(/\s+/);
+    const parts = (ctx.message.text || '').split(/\s+/);
     const sessionName = parts[1] || `plogme-tg-${ctx.from.id}`;
     await SessionStore.createSession({ name: sessionName, platform: 'telegram', pairedJid: `telegram:${ctx.from.id}` });
     ctx.reply(`✅ Paired session "${sessionName}" to your Telegram id`);
@@ -20,7 +20,7 @@ function startTelegram(){
     const match = text.match(/^\/agent\s+@?([^\s]+)/i);
     if (!match) return ctx.reply('Usage: /agent @username');
     const target = match[1];
-    const devs = (process.env.DEV_IDS || '').split(',');
+    const devs = (process.env.DEV_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
     if (!devs.includes(String(ctx.from.id))) return ctx.reply('✘ Not authorized');
     ctx.reply(`Agent will reply to ${target}`);
   });
@@ -49,8 +49,13 @@ function startTelegram(){
     ctx.reply(replyText);
   });
 
-  bot.launch();
-  console.log('Telegram bot launched');
+  return bot;
 }
 
-module.exports = { startTelegram };
+async function startTelegram(){
+  const bot = createTelegramBot();
+  await bot.launch();
+  console.log('Telegram bot launched (polling)');
+}
+
+module.exports = { createTelegramBot, startTelegram };

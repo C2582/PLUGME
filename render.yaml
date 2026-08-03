@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: plogme-bot
+    env: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+      - key: PLOGME_WORKER_SECRET
+      - key: DEV_IDS
+      - key: CDN_URL
+      - key: ENCRYPTION_KEY

@@ -10,12 +10,35 @@ Features
 - Model integration with Prexzy endpoints (hard-coded)
 - Project generation: extracts code blocks, zips output, uploads to CDN https://cdn.crysnovax.link/
 
+
+Deploy notes
+
+Vercel
+- Vercel is suitable only for Telegram webhook mode (serverless HTTP). It is not suitable for running WhatsApp (Baileys) because Baileys requires a persistent WebSocket connection.
+- To deploy Telegram webhook on Vercel set `USE_TELEGRAM_WEBHOOK=true` and `TELEGRAM_WEBHOOK_URL` to your Vercel app URL (e.g. https://your-app.vercel.app).
+- Add the required env vars in Vercel dashboard: TELEGRAM_BOT_TOKEN, PLOGME_WORKER_SECRET, DEV_IDS, CDN_URL.
+
+Render (recommended for full bot)
+- Render or any always-on host is recommended for running both WhatsApp and Telegram together.
+- A `render.yaml` and `Dockerfile` are included for one-click deploy to Render.
+- Add required env vars in Render: TELEGRAM_BOT_TOKEN, PLOGME_WORKER_SECRET, DEV_IDS, CDN_URL, ENCRYPTION_KEY.
+
+ENCRYPTION_KEY
+- ENCRYPTION_KEY is used to encrypt WhatsApp auth blobs at rest.
+- Provide a 32-byte key as hex (64 hex chars) or base64. Generate with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+- Set ENCRYPTION_KEY in the deployment environment; the app will decrypt encrypted auth blobs into `wa_auth/` before connecting and re-encrypt them after credentials update.
+
 Quick start (local)
 1. Clone this repo and checkout branch `plogme/bot-scaffold`
 2. Copy `.env.example` to `.env` and set the variables
 3. Install deps:
    npm install
-4. Start:
+4. Run in polling mode (Telegram):
    node index.js
 
 Environment variables (`.env`)
@@ -25,23 +48,7 @@ Environment variables (`.env`)
 - PLOGME_WORKER_SECRET= (secret for plogme-memories; rotate frequently)
 - CDN_URL=https://cdn.crysnovax.link/upload
 - PREXZY_BASE_URL=https://prexzyapis.com
-- ENCRYPTION_KEY= (for encrypting WA auth files; recommended)
-
-Pairing (WhatsApp)
-- Send message to bot: `PAIR CRYSNOVA my-session`
-- The sender JID will be associated with session `my-session` and only that account will receive auto-replies (unless PLUGME is mentioned).
-
-Project generation
-- Trigger generation by sending messages starting with: `generate`, `create project`, or `build project`.
-- PLUGME will parse returned code blocks, zip them, upload to the CDN and return the raw link.
-
-Deploy
-- Vercel: Use the Node.js deployment and set environment variables in the Vercel dashboard. (This repo is written to run in a long-running Node process; verify the hosting platform supports persistent connections for Baileys.)
-- Render: Create a Web Service, provide environment variables, and run `node index.js`.
-- pxxl / other platforms: standard Node deploy.
-
-Security notes
-- Do NOT commit secrets to the repo. Use the platform secret/ENV features.
-- Rotate PLOGME_WORKER_SECRET if it was exposed publicly.
-- `wa_auth/` is gitignored; WhatsApp auth files must be kept safe.
+- ENCRYPTION_KEY= (hex or base64, required to encrypt WA auth blobs)
+- USE_TELEGRAM_WEBHOOK=true (optional, for webhook mode)
+- TELEGRAM_WEBHOOK_URL=https://your-app.example.com
 
